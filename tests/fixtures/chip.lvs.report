@@ -1,0 +1,6 @@
+CALIBRE LVS REPORT
+NETLIST COMPARISON: INCORRECT
+Pins: 2 mismatches
+Nets: 1 unmatched net
+Instances: 3 mismatches
+ERC WARNING: floating gate on M4
