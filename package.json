@@ -1,7 +1,13 @@
 {
   "name": "calibre-viewer",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
+  "scripts": {
+    "validate:manifest": "node scripts/validate-manifest.mjs",
+    "typecheck:ci": "tsc -p tsconfig.ci.json --noEmit",
+    "test:ci": "node scripts/test-parser-ci.mjs",
+    "ci": "npm run validate:manifest && npm run typecheck:ci && npm run test:ci"
+  },
   "devDependencies": {
     "@types/node": "^22.0.0",
     "typescript": "^5.0.0"

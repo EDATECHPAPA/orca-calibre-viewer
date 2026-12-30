@@ -1,0 +1,23 @@
+CALIBRE PEX PARASITIC EXTRACTION REPORT
+TOP CELL: pll_core
+EXTRACTION MODE: R+C+CC
+
+EXTRACTION SUMMARY
+------------------
+Total Nets: 420
+Total Resistors: 18450
+Total Capacitors: 32100
+Coupling Capacitors: 14200
+Total Resistance: 12.4 kOhm
+Total Capacitance: 3.42 pF
+Total Coupling Capacitance: 1.18 pF
+
+NET PARASITIC SUMMARY
+Net Name            Total Cap     Coupling Cap   Ground Cap    Total Res   Resistors  Capacitors
+-----------------------------------------------------------------------------------------------
+clk_vco             245.5 fF      98.2 fF        147.3 fF      62.4 Ohm    34         72
+vdd_pll             1.85 pF       0.25 pF        1.60 pF       2.1 Ohm     120        310
+ref_clk_in          88.4 fF       31.0 fF        57.4 fF       19.8 Ohm    14         29
+div_out[0]          54.1 fF       18.6 fF        35.5 fF       115.0 Ohm   22         41
+
+PEX WARNING: Floating metal fill shapes ignored on M5

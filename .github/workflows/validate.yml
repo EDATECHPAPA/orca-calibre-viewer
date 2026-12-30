@@ -1,0 +1,41 @@
+name: Validate
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Validate plugin manifest
+        run: npm run validate:manifest
+
+      - name: TypeScript typecheck
+        run: npm run typecheck:ci
+
+      - name: Run parser unit tests and DRC benchmarks
+        run: npm run test:ci
+
+      - name: Run Orca CLI plugin checks (when available)
+        run: |
+          if command -v orca >/dev/null 2>&1; then
+            orca plugin validate . --json
+            orca plugin check . --json
+            orca plugin test . --json
+          else
+            echo "Orca desktop CLI is not installed on this runner; skipped native orca plugin checks."
+          fi

@@ -1,0 +1,49 @@
+CALIBRE LVS REPORT
+LAYOUT NAME: top_soc_layout
+SOURCE NAME: top_soc_schematic
+
+OVERALL COMPARISON RESULTS
+##########################
+#       INCORRECT        #
+##########################
+
+NUMBERS OF OBJECTS
+------------------
+                Layout    Source         Component Type
+                ------    ------         --------------
+ Ports:             12        10    *
+ Nets:             150       148    *
+ Instances:         42        43    *    MN (4 pins)
+                    20        20         MP (4 pins)
+                    10        11    *    RES (2 pins)
+-------------------------------------------------------------------
+ Total Inst:        72        74    *
+
+DISCREPANCY #1     DIFFERENT NETS
+---------------------------------
+Layout Net: n_clk_tree (3 pins)
+Source Net: clk_buf_out (2 pins)
+
+DISCREPANCY #2     MISSING INSTANCE
+-----------------------------------
+Layout Instance: M12 (MN)
+Source Instance: ** missing instance **
+
+DISCREPANCY #3     INCORRECT PROPERTY
+-------------------------------------
+Layout Device: R_TERM1 (RES) R=1.25k
+Source Device: R_TERM1 (RES) R=1.00k
+
+DISCREPANCY #4     UNMATCHED PORT
+---------------------------------
+Layout Port: test_scan_en
+Source Port: ** missing port **
+
+ERC SUMMARY REPORT
+------------------
+RULECHECK floating_gate ............ TOTAL Result Count = 3 (3)
+RULECHECK bad_well_tie ............. TOTAL Result Count = 0 (0)
+RULECHECK soft_connect_conflict .... TOTAL Result Count = 2 (2)
+TOTAL ERC Results Generated: 5
+ERC WARNING: floating gate on M4 in cell inv_x2
+ERC ERROR: soft connection conflict on net vss_analog
