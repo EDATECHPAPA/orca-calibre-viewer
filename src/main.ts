@@ -1,13 +1,13 @@
 import type { OrcaWorkerApi } from 'orca/worker'
-import { readdir, readFile, realpath, stat } from 'node:fs/promises'
+import { readdir, realpath, stat } from 'node:fs/promises'
 import { resolve, relative, join } from 'node:path'
 import { parseReport, type Report } from './parser'
 import type { ScanResult } from './protocol'
+import { readReportSample } from './read-report'
 
 const MAX_VISITED_ENTRIES = 2000
 const MAX_REPORTS = 100
 const MAX_DEPTH = 8
-const MAX_FILE_BYTES = 20_000_000
 const AUTO_REPORT_PATTERN =
   /(?:drc|lvs|pex|xrc|xact).*(?:results|summary|report|rpt)|\.(?:drc|lvs|pex|xrc|xact)(?:\.|$)/i
 
@@ -71,11 +71,9 @@ export default function activate(orca: OrcaWorkerApi): void {
             if (result.truncated) break
           }
         } else if (info.isFile() && (path || AUTO_REPORT_PATTERN.test(file))) {
-          if (info.size > MAX_FILE_BYTES) {
-            result.errors.push(`${relative(root, file)}: file exceeds 20 MB`)
-            return
-          }
-          const report = parseReport(await readFile(file, 'utf8'), relative(root, file))
+          const sample = await readReportSample(file)
+          const report = parseReport(sample.text, relative(root, file))
+          report.stats.inputSampled = sample.sampled
           if (hasReportContent(report)) result.reports.push(report)
         }
       }

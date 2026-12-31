@@ -109,6 +109,9 @@ function renderDrcReport(r: Report, query: string) {
   return (
     <Stack gap="sm">
       <KeyValue label="DRC summary" items={summaryItems} />
+      {r.stats.inputSampled && (
+        <Callout tone="warning" title="Large report sampled">Only the first 10 MB of this file was read. Counts, rules, and bounding boxes may be incomplete.</Callout>
+      )}
       {r.stats.truncated && (
         <Callout tone="warning" title="Bounded sample active">
           Parsed {r.stats.totalViolations} violations; retained {r.stats.retainedViolations} in memory for fast rendering. Rule bounding boxes reflect all parsed coordinates.
@@ -219,7 +222,7 @@ function renderLvsReport(r: Report, query: string) {
   const dLimit = read(discrepanciesLimitByReport)[r.path] ?? DISCREPANCIES_PAGE_SIZE
   const visibleDiscrepancies = filteredDiscrepancies.slice(0, dLimit)
 
-  const objectRows: TableRow[] = (lvs?.objectCounts ?? []).map((obj, idx) => ({
+  const objectRows: TableRow[] = (lvs?.objectCounts ?? []).slice(0, 200).map((obj, idx) => ({
     key: `${obj.objectType}-${idx}`,
     cells: {
       objectType: obj.component ? `${obj.objectType} (${obj.component})` : obj.objectType,
@@ -252,6 +255,12 @@ function renderLvsReport(r: Report, query: string) {
     <Stack gap="sm">
       <Text>Status: {r.status}</Text>
       <KeyValue label="LVS comparison summary" items={summaryItems} />
+      {lvs?.discrepanciesTruncated && (
+        <Callout tone="warning" title="Discrepancies truncated">Showing the first {lvs.discrepancies.length} of {lvs.totalDiscrepancies} discrepancies.</Callout>
+      )}
+      {r.stats.inputSampled && (
+        <Callout tone="warning" title="Large report sampled">Only the first 10 MB of this file was read; results may be incomplete.</Callout>
+      )}
       {objectRows.length > 0 && (
         <Table
           label={`LVS object counts for ${r.path}`}
@@ -356,6 +365,9 @@ function renderPexReport(r: Report, query: string) {
 
   return (
     <Stack gap="sm">
+      {r.stats.inputSampled && (
+        <Callout tone="warning" title="Large report sampled">Only the first 10 MB of this file was read; results may be incomplete.</Callout>
+      )}
       {summaryItems.length > 0 && <KeyValue label="PEX extraction summary" items={summaryItems} />}
       {pex?.netsTruncated && (
         <Callout tone="warning" title="Top parasitic nets shown">
