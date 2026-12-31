@@ -2,7 +2,7 @@
   "manifestVersion": 2,
   "id": "calibre-viewer",
   "name": "Calibre Viewer",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "Browse Calibre DRC, LVS, and PEX reports in your workspace.",
   "engines": {
     "orca": ">=1.4.247"
