@@ -126,6 +126,7 @@ export type ReportStats = {
   retainedViolations: number
   truncated: boolean
   parseMs: number
+  inputSampled?: boolean
 }
 
 export type ParseOptions = {
@@ -275,7 +276,7 @@ function addCategoryCount(
   category: LvsDiscrepancyCategory,
   delta: number,
 ): void {
-  const n = Math.max(1, delta)
+  const n = Math.max(0, delta)
   if (category === 'net') counts.nets += n
   else if (category === 'instance') counts.instances += n
   else if (category === 'device') counts.devices += n
@@ -334,7 +335,7 @@ function parseLvsReport(
   let activeDiscrepancyExtra: string[] = []
 
   const pushMismatchString = (msg: string) => {
-    if (!msg || mismatchSeen.has(msg)) return
+    if (!msg || mismatchSeen.has(msg) || mismatchStrings.length >= limits.maxLvsDiscrepancies) return
     mismatchSeen.add(msg)
     if (mismatchStrings.length < limits.maxLvsDiscrepancies) {
       mismatchStrings.push(msg)
@@ -342,7 +343,7 @@ function parseLvsReport(
   }
 
   const pushWarningString = (msg: string) => {
-    if (!msg || warningSeen.has(msg)) return
+    if (!msg || warningSeen.has(msg) || warningStrings.length >= limits.maxWarnings) return
     warningSeen.add(msg)
     if (warningStrings.length < limits.maxWarnings) {
       warningStrings.push(msg)
@@ -538,7 +539,7 @@ function parseLvsReport(
         const mismatch = star || layoutCount !== sourceCount
         const category = classifyLvsCategory(objectType)
         lastObjectLabel = objectType
-        objectCounts.push({ objectType, category, layout: layoutCount, source: sourceCount, component, mismatch })
+        if (objectCounts.length < limits.maxLvsDiscrepancies) objectCounts.push({ objectType, category, layout: layoutCount, source: sourceCount, component, mismatch })
         if (mismatch && !/^Total\s+Inst/i.test(objectType)) {
           const label = component ? `${objectType} (${component})` : objectType
           pushDiscrepancy(
@@ -563,7 +564,7 @@ function parseLvsReport(
         const component = contRow[4].trim()
         const mismatch = star || layoutCount !== sourceCount
         const category = classifyLvsCategory(lastObjectLabel)
-        objectCounts.push({
+        if (objectCounts.length < limits.maxLvsDiscrepancies) objectCounts.push({
           objectType: lastObjectLabel,
           category,
           layout: layoutCount,
@@ -626,9 +627,10 @@ function parseLvsReport(
 
     // ERC explicit warning / error lines
     if (/\bERC\b.*\b(?:warn|error|fail|violation)|\b(?:warn|error)\b.*\bERC\b/i.test(line)) {
-      const isErr = /\bERC\b.*\berror\b|\berror\b.*\bERC\b/i.test(line)
-      if (isErr) ercErrorCount++
-      else ercWarningCount++
+      const isErr = /\berrors?\b/i.test(line)
+      const count = Number(line.match(/\b(\d+)\s+(?:errors?|warnings?)\b/i)?.[1] ?? 1)
+      if (isErr) ercErrorCount += count
+      else ercWarningCount += count
       if (ercMessages.length < limits.maxWarnings) ercMessages.push(line)
       pushWarningString(line)
       continue
@@ -637,10 +639,18 @@ function parseLvsReport(
     // Inside ERC section simple check lines: "floating_gate: 2 warnings"
     if (inErcSection) {
       if (/^[-=*]{3,}$/.test(line)) continue
-      const ercSimple = line.match(/^([A-Za-z_][\w.$-]*)\s*[:=]\s*(\d+)\s*(?:warnings?|errors?|results?|violations?)\b(.*)$/i)
+      const ercCount = line.match(/^(\d+)\s+(errors?|warnings?)\b/i)
+      if (ercCount) {
+        if (/^errors?/i.test(ercCount[2])) ercErrorCount += +ercCount[1]
+        else ercWarningCount += +ercCount[1]
+        continue
+      }
+      const ercSimple = line.match(/^([A-Za-z_][\w.$-]*)\s*[:=]\s*(\d+)\s*(warnings?|errors?|results?|violations?)\b(.*)$/i)
       if (ercSimple) {
         const count = +ercSimple[2]
-        const desc = ercSimple[3]?.trim() || undefined
+        const desc = ercSimple[4]?.trim() || undefined
+        if (/^errors?/i.test(ercSimple[3])) ercErrorCount += count
+        if (/^warnings?/i.test(ercSimple[3])) ercWarningCount += count
         if (ercChecks.length < limits.maxWarnings) {
           ercChecks.push({ name: ercSimple[1], count, description: desc })
         }
@@ -662,6 +672,7 @@ function parseLvsReport(
       const category = classifyLvsCategory(line)
       const numMatch = line.match(/\b(\d+)\b/)
       const count = numMatch ? +numMatch[1] : 1
+      if (count === 0) continue
       pushDiscrepancy(
         {
           category,
@@ -912,7 +923,7 @@ function parsePexReport(
         entry.resistorCount = +rcCounts[1]
         entry.capacitorCount = +rcCounts[2]
       }
-      if (entry.totalCap !== undefined || entry.totalRes !== undefined || entry.couplingCap !== undefined) {
+      if (entry.totalCap !== undefined || entry.totalRes !== undefined || entry.couplingCap !== undefined || entry.groundCap !== undefined) {
         addNet(entry)
         continue
       }

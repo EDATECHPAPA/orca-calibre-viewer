@@ -282,3 +282,48 @@ test('benchmark: parses large DRC ASCII database (10,000 violations / 40,000 coo
   }
   assert.ok(elapsedMs < 2000, `Expected large DRC parse < 2000ms, got ${elapsedMs}ms`)
 })
+
+
+test('preserves zero LVS mismatches and explicit ERC error counts', () => {
+  const r = parseReport('LVS CORRECT\nNets: 0 mismatches\nERC SUMMARY\n3 errors\n')
+  assert.equal(r.lvs?.mismatchCounts.nets, 0)
+  assert.equal(r.lvs?.totalDiscrepancies, 0)
+  assert.equal(r.lvs?.erc.errorCount, 3)
+})
+
+test('preserves ground capacitance only PEX nets', () => {
+  const r = parseReport('PEX REPORT\nNET: ground_only Cg = 5 fF\n')
+  assert.equal(r.pex?.nets[0].groundCapFf, 5)
+})
+
+test('bounds LVS discrepancies and object rows', () => {
+  const lines = ['LVS INCORRECT', 'NUMBERS OF OBJECTS', 'Instances: 1 1']
+  for (let i = 0; i < 250; i++) lines.push(`1 1 component_${i}`)
+  for (let i = 0; i < 250; i++) lines.push(`DISCREPANCY #${i} DIFFERENT NETS`, '')
+  const r = parseReport(lines.join('\n'))
+  assert.equal(r.lvs?.objectCounts.length, 200)
+  assert.equal(r.lvs?.discrepancies.length, 200)
+  assert.equal(r.lvs?.totalDiscrepancies, 250)
+  assert.equal(r.lvs?.discrepanciesTruncated, true)
+})
+
+test('reads a bounded sample of DRC reports larger than 20 MB', async () => {
+  const { mkdtemp, open, rm } = await import('node:fs/promises')
+  const { tmpdir } = await import('node:os')
+  const { join } = await import('node:path')
+  const { readReportSample, MAX_SAMPLE_BYTES } = await import('./read-report')
+  const dir = await mkdtemp(join(tmpdir(), 'calibre-large-'))
+  const path = join(dir, 'large.drc')
+  try {
+    const file = await open(path, 'w')
+    await file.write('M1.SPACE 2 2 2026\np 1 1\n1 2\n')
+    await file.truncate(21_000_000)
+    await file.close()
+    const sample = await readReportSample(path)
+    assert.equal(sample.sampled, true)
+    assert.ok(Buffer.byteLength(sample.text) <= MAX_SAMPLE_BYTES)
+    assert.equal(parseReport(sample.text, path).rules[0].name, 'M1.SPACE')
+  } finally {
+    await rm(dir, { recursive: true, force: true })
+  }
+})

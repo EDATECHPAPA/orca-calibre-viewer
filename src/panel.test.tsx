@@ -27,6 +27,7 @@ test('renders DRC, LVS, and PEX views cleanly and filters by report type', async
       'Layout Net: n1',
       'Source Net: n2',
       'ERC WARNING: floating gate',
+      ...Array.from({ length: 250 }, (_, i) => `DISCREPANCY #${i + 2} DIFFERENT NETS\n`),
     ].join('\n'),
     'chip.lvs.report',
   )
@@ -52,6 +53,7 @@ test('renders DRC, LVS, and PEX views cleanly and filters by report type', async
   assert.deepEqual(view.warnings, [])
   assert.ok(view.find({ label: 'DRC rules for chip.drc.results' }))
   assert.ok(view.find({ label: 'LVS discrepancies for chip.lvs.report' }))
+  assert.ok(view.findAll({ type: 'Callout' }).some(node => node.props.title === 'Discrepancies truncated'))
   assert.ok(view.find({ label: 'PEX net parasitics for chip.pex.report' }))
 
   await view.select({ label: 'Report type' }, 'PEX')
